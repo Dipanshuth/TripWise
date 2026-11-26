@@ -1,5 +1,6 @@
 import { Trip, ItineraryDay, ItineraryActivity } from '../types';
 import { mockPlaces } from '../data/places';
+import { getMockPlaceImage } from './placeImage';
 
 export function regenerateItinerary(trip: Trip, contextPlaces?: any[]): ItineraryDay[] {
   const days = trip.days;
@@ -43,7 +44,7 @@ export function regenerateItinerary(trip: Trip, contextPlaces?: any[]): Itinerar
         title: `Visit ${place.name}`,
         duration: `${timeHours}h`,
         cost: Number(fee),
-        image: place.image_url || place.image || 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=500&q=80',
+        image: place.image_url || place.image || getMockPlaceImage(place, trip.destinationId) || 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=500&q=80',
         placeId: place.id
       });
       hoursSpent += timeHours;
@@ -79,7 +80,7 @@ export function regenerateItinerary(trip: Trip, contextPlaces?: any[]): Itinerar
       title: `Visit ${place.name}`,
       duration: `${timeHours}h`,
       cost: Number(fee),
-      image: place.image_url || place.image || 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=500&q=80',
+      image: place.image_url || place.image || getMockPlaceImage(place, trip.destinationId) || 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=500&q=80',
       placeId: place.id
     });
     placeIndex++;

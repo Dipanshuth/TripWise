@@ -65,6 +65,7 @@ def search_places(request):
         'typical_transport_budget_pp_raw': p.typical_transport_budget_pp_raw,
         'distance': p.distance,
         'travel_time': p.travel_time,
+        'image_url': p.image_url,
     } for p in places]
     
     return JsonResponse({'query': q, 'results': data})

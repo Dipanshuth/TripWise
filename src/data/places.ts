@@ -341,7 +341,7 @@ export const mockPlaces: Place[] = [
     "typical_transport_budget_pp_raw": "",
     "distance": "5",
     "travel_time": "10\u201320 min",
-    "image": "https://wanderon-images.gumlet.io/gallery/new/2025/10/08/1759921247369-city-palace-udaipur.jpg?auto=compress%2Cformat&w=768"
+    "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS3D1epBoIgoSF9GTNxkWEoEh0vDEivq1wyHE1b1Zi55zbq8y0MDMAbv6Y&s=10"
   },
   {
     "id": "p19",
@@ -588,7 +588,7 @@ export const mockPlaces: Place[] = [
     "typical_transport_budget_pp_raw": "\u20b9200\u2013\u20b9400 pp for shared/park transport",
     "distance": "~13 km",
     "travel_time": "30\u201345 min",
-    "image": "https://trekgo.in/blog/national-park-kerala/hero.jpg"
+    "image": "https://munnar.com/uploads/post_photos/5c0b26657aa673c9f54f15bb2749589f.jpg"
   },
   {
     "id": "p32",

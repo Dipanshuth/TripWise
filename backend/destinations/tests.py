@@ -90,6 +90,10 @@ class DataSeedTests(TestCase):
         # Verify each destination has exactly 5 places
         for dest in Destination.objects.all():
             self.assertEqual(dest.places.count(), 5)
+
+        # Verify every place has a non-empty image_url
+        for place in Place.objects.all():
+            self.assertTrue(bool(place.image_url), f"{place.name} missing image_url")
             
     def test_transport_seed_data(self):
         call_command('seed_tripwise')

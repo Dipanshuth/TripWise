@@ -7,6 +7,7 @@ import { mockPlaces } from '@/data/places';
 import { mockAccommodations } from '@/data/accommodations';
 import { useTrips } from '@/context/TripContext';
 import { useToast } from '@/context/ToastContext';
+import { handlePlaceImageError } from '@/utils/placeImage';
 
 export function Saved() {
   const navigate = useNavigate();
@@ -56,7 +57,12 @@ export function Saved() {
           {items.map(item => (
             <div key={item.id} className="group relative rounded-2xl overflow-hidden shadow-soft border border-gray-100 dark:border-gray-800">
               <div className="relative h-64 overflow-hidden">
-                <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="w-full h-full object-cover"
+                  onError={(e) => handlePlaceImageError(e, 'destinationId' in item ? item : undefined)}
+                />
                 <button 
                   onClick={() => handleRemove(item.id)}
                   className="absolute top-4 right-4 p-2 bg-white dark:bg-gray-800 rounded-full text-red-500 shadow-sm"

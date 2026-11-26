@@ -213,6 +213,7 @@ class Command(BaseCommand):
                 name=p['place'],
                 defaults={
                     'category': p.get('category', 'Sightseeing'),
+                    'image_url': p.get('image_url', ''),
                     'distance': p.get('distance', ''),
                     'travel_time': p.get('travel_time_one_way', ''),
                     'entry_fee': entry_fee,

@@ -15,6 +15,7 @@ import { useToast } from '@/context/ToastContext';
 import { Modal } from '@/components/ui/Modal';
 
 import { calculateTrip, downloadTripPDF, downloadTripCSV, getDestination, getPlaces, getAccommodations, getTransport } from '@/services/apiService';
+import { getPlaceImageSrc, handlePlaceImageError } from '@/utils/placeImage';
 
 export function TripResult() {
   const { id } = useParams();
@@ -403,9 +404,11 @@ export function TripResult() {
                               src={activity.image} 
                               alt={activity.title} 
                               className="w-full h-full object-cover" 
-                              onError={(e) => {
-                                e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMTUwIDE1MCI+PHJlY3Qgd2lkdGg9IjE1MCIgaGVpZ2h0PSIxNTAiIGZpbGw9IiNlZWVlZWUiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGFsaWdubWVudC1iYXNlbGluZT0ibWlkZGxlIiBmaWxsPSIjYWFhYWFhIj5ObyBJbWFnZTwvdGV4dD48L3N2Zz4=';
-                              }}
+                              onError={(e) => handlePlaceImageError(
+                                e,
+                                { id: activity.placeId, name: activity.title.replace(/^Visit\s+/i, '') },
+                                trip.destinationId
+                              )}
                             />
                           </div>
                         )}
@@ -542,11 +545,10 @@ export function TripResult() {
           {destPlaces.map(place => (
             <div key={place.id} className="flex gap-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
               <img 
-                src={place.image_url || place.image || 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMTUwIDE1MCI+PHJlY3Qgd2lkdGg9IjE1MCIgaGVpZ2h0PSIxNTAiIGZpbGw9IiNlZWVlZWUiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGFsaWdubWVudC1iYXNlbGluZT0ibWlkZGxlIiBmaWxsPSIjYWFhYWFhIj5ObyBJbWFnZTwvdGV4dD48L3N2Zz4='} 
-                className="w-20 h-20 rounded-lg object-cover bg-gray-100"
-                onError={(e) => {
-                  e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMTUwIDE1MCI+PHJlY3Qgd2lkdGg9IjE1MCIgaGVpZ2h0PSIxNTAiIGZpbGw9IiNlZWVlZWUiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGFsaWdubWVudC1iYXNlbGluZT0ibWlkZGxlIiBmaWxsPSIjYWFhYWFhIj5ObyBJbWFnZTwvdGV4dD48L3N2Zz4=';
-                }}
+                src={getPlaceImageSrc(place, trip.destinationId)} 
+                alt={place.name}
+                className="w-20 h-20 rounded-lg object-cover bg-gray-100 shrink-0"
+                onError={(e) => handlePlaceImageError(e, place, trip.destinationId)}
               />
               <div className="flex-1">
                 <h4 className="font-bold text-charcoal dark:text-white">{place.name}</h4>

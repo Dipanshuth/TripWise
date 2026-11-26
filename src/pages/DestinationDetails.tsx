@@ -10,6 +10,7 @@ import { useTrips } from '@/context/TripContext';
 import { useToast } from '@/context/ToastContext';
 import { Modal } from '@/components/ui/Modal';
 import { getDestination } from '@/services/apiService';
+import { getPlaceImageSrc, handlePlaceImageError } from '@/utils/placeImage';
 
 export function DestinationDetails() {
   const { slug } = useParams();
@@ -111,7 +112,12 @@ export function DestinationDetails() {
               return (
                 <Card key={place.id} className="group hover:shadow-float transition-all flex flex-col h-full">
                   <div className="relative h-48 overflow-hidden shrink-0">
-                    <img src={place.image} alt={place.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                    <img
+                      src={getPlaceImageSrc(place, dest.id)}
+                      alt={place.name}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                      onError={(e) => handlePlaceImageError(e, place, dest.id)}
+                    />
                     <div className="absolute top-3 left-3">
                       <Badge variant="default" className="bg-white/90 backdrop-blur-sm text-charcoal">{place.category}</Badge>
                     </div>
