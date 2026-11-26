@@ -84,8 +84,8 @@ def trip_detail(request, trip_id):
                 trip.travellers = int(body['travellers'])
             if 'travel_style' in body:
                 trip.travel_style = body['travel_style']
-            if 'status' in body:
-                trip.status = body['status']
+            if 'status' in body and body['status'] is not None:
+                trip.status = str(body['status']).strip().lower()
             if 'selected_transport_id' in body:
                 if body['selected_transport_id']:
                     trip.selected_transport = get_object_or_404(TransportOption, id=body['selected_transport_id'])

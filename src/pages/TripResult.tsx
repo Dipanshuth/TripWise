@@ -75,20 +75,40 @@ export function TripResult() {
         setDestAccs(accsData?.results || accsData || []);
         setRoute({ options: transportData?.results || transportData || [] });
         
-        // Auto-assign default transport if not set
+        // Auto-assign or reconcile transport ID against loaded backend options
         const availableTransports = transportData?.results || transportData || [];
-        if (!trip.transportId && availableTransports.length > 0) {
-          const defaultOpt = availableTransports.find((t: any) => t.recommended) || availableTransports[0];
+        const hasValidTransport = availableTransports.some(
+          (t: any) => String(t.id) === String(trip.transportId)
+        );
+        if (!hasValidTransport && availableTransports.length > 0) {
+          const mockOpt = mockRoutes
+            .flatMap(rt => rt.options || [])
+            .find((o: any) => String(o.id) === String(trip.transportId));
+          const mockMode = (mockOpt?.mode || '').toLowerCase();
+          const defaultOpt =
+            (mockMode && availableTransports.find((t: any) => (t.mode || t.transport_type || '').toLowerCase() === mockMode)) ||
+            availableTransports.find((t: any) => t.recommended) ||
+            availableTransports[0];
           if (defaultOpt) {
             updateTrip(trip.id, { transportId: String(defaultOpt.id) });
           }
         }
         
-        // Auto-assign default accommodation if not set
+        // Auto-assign or reconcile accommodation ID against loaded backend options
         const availableAccs = accsData?.results || accsData || [];
-        if (!trip.accommodationId && availableAccs.length > 0) {
-          const targetType = trip.travelStyle === 'Premium' ? 'Resort' : trip.travelStyle === 'Budget' ? 'Hostel' : 'Hotel';
-          const defaultAcc = availableAccs.find((a: any) => (a.hotel_type || a.type || '').toLowerCase() === targetType.toLowerCase()) || availableAccs[0];
+        const hasValidAcc = availableAccs.some(
+          (a: any) => String(a.id) === String(trip.accommodationId)
+        );
+        if (!hasValidAcc && availableAccs.length > 0) {
+          const targetTypes =
+            trip.travelStyle === 'Premium'
+              ? ['luxury', '4_star', 'resort']
+              : trip.travelStyle === 'Budget'
+                ? ['budget', 'hostel']
+                : ['3_star', 'balanced', 'hotel'];
+          const defaultAcc =
+            availableAccs.find((a: any) => targetTypes.includes((a.hotel_type || a.type || '').toLowerCase())) ||
+            availableAccs[0];
           if (defaultAcc) {
             updateTrip(trip.id, { accommodationId: String(defaultAcc.id) });
           }
@@ -155,15 +175,52 @@ export function TripResult() {
     }
   };
 
+  const parseNumericId = (val: any): number | null => {
+    if (val === null || val === undefined || val === '') return null;
+    const str = String(val).trim();
+    if (/^\d+$/.test(str)) return parseInt(str, 10);
+    const num = parseInt(str.replace(/\D/g, ''), 10);
+    return isNaN(num) ? null : num;
+  };
+
+  const resolveBackendTransportId = (): number | null => {
+    const matched = route?.options?.find((t: any) => String(t.id) === String(trip.transportId));
+    if (matched) return parseNumericId(matched.id);
+    if (route?.options?.length > 0) return null;
+    return /^\d+$/.test(String(trip.transportId || '')) ? parseNumericId(trip.transportId) : null;
+  };
+
+  const resolveBackendAccommodationId = (): number | null => {
+    const matched = destAccs.find((a: any) => String(a.id) === String(trip.accommodationId));
+    if (matched) return parseNumericId(matched.id);
+    if (destAccs.length > 0) return null;
+    return /^\d+$/.test(String(trip.accommodationId || '')) ? parseNumericId(trip.accommodationId) : null;
+  };
+
+  const resolveBackendPlaceId = (placeId: string | number): number | null => {
+    const strId = String(placeId).trim();
+    if (/^\d+$/.test(strId)) return parseInt(strId, 10);
+    const mockPlace = mockPlaces.find(p => String(p.id) === strId);
+    if (mockPlace) {
+      const match = destPlaces.find(
+        p => String(p.name).trim().toLowerCase() === mockPlace.name.trim().toLowerCase()
+      );
+      if (match && /^\d+$/.test(String(match.id))) {
+        return parseInt(String(match.id), 10);
+      }
+    }
+    return null;
+  };
+
   const handleDownload = async () => {
     toast('Generating PDF report...', 'info');
     try {
       const savedId = await handleSaveBackend();
       await downloadTripPDF(savedId);
       toast('Download complete!', 'success');
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      toast('Download failed. Ensure this is a backend-saved trip.', 'error');
+      toast(e?.message || 'PDF download failed. Please ensure you are logged in.', 'error');
     }
   };
   
@@ -173,21 +230,27 @@ export function TripResult() {
       const savedId = await handleSaveBackend();
       await downloadTripCSV(savedId);
       toast('Download complete!', 'success');
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      toast('Download failed.', 'error');
+      toast(e?.message || 'CSV download failed. Please ensure you are logged in.', 'error');
     }
   };
 
   const handleSaveBackend = async () => {
-    let currentId = trip.id;
-    if (typeof trip.id === 'string' && trip.id.toString().startsWith('trip-')) {
+    let currentId = String(trip.id);
+    const isBackendSaved = /^\d+$/.test(currentId);
+
+    if (!isBackendSaved) {
       toast('Saving trip to database...', 'info');
       try {
         const { createTrip: createTripApi, addPlaceToTrip: addPlaceApi, updateTrip: updateTripApi } = await import('@/services/apiService');
+        const destId = parseNumericId(trip.destinationId);
+        if (!destId) {
+          throw new Error('Invalid destination ID for backend save.');
+        }
         const res = await createTripApi({
           source_name: trip.source,
-          destination_id: trip.destinationId,
+          destination_id: destId,
           days: trip.days,
           travellers: trip.travellers,
           travel_style: trip.travelStyle.toLowerCase()
@@ -195,21 +258,24 @@ export function TripResult() {
         
         // Add places
         for (const placeId of trip.places) {
-          await addPlaceApi(res.id, placeId).catch(() => {});
+          const backendPlaceId = resolveBackendPlaceId(placeId);
+          if (backendPlaceId) {
+            await addPlaceApi(res.id, backendPlaceId).catch(() => {});
+          }
         }
 
         // Set transport/accommodation if selected
-        if (trip.transportId || trip.accommodationId || trip.discount) {
-          const parseId = (val: any) => {
-            if (!val) return null;
-            const num = parseInt(String(val).replace(/\D/g, ''), 10);
-            return isNaN(num) ? null : num;
-          };
+        const resolvedTransportId = resolveBackendTransportId();
+        const resolvedAccId = resolveBackendAccommodationId();
+        if (resolvedTransportId || resolvedAccId || trip.discount) {
           await updateTripApi(res.id, {
-            selected_transport_id: parseId(trip.transportId),
-            selected_accommodation_id: parseId(trip.accommodationId),
+            selected_transport_id: resolvedTransportId,
+            selected_accommodation_id: resolvedAccId,
             discount_code: trip.discount ? trip.discount.code : null,
+            status: 'saved',
           }).catch(() => {});
+        } else {
+          await updateTripApi(res.id, { status: 'saved' }).catch(() => {});
         }
         
         toast('Trip successfully saved to backend!', 'success');
@@ -227,25 +293,25 @@ export function TripResult() {
       }
     } else {
       try {
-        const parseId = (val: any) => {
-          if (!val) return null;
-          const num = parseInt(String(val).replace(/\D/g, ''), 10);
-          return isNaN(num) ? null : num;
-        };
         const { updateTrip: updateTripApi, addPlaceToTrip: addPlaceApi } = await import('@/services/apiService');
         await updateTripApi(trip.id, {
-          selected_transport_id: parseId(trip.transportId),
-          selected_accommodation_id: parseId(trip.accommodationId),
+          selected_transport_id: resolveBackendTransportId(),
+          selected_accommodation_id: resolveBackendAccommodationId(),
           discount_code: trip.discount ? trip.discount.code : null,
-          status: 'Saved',
+          status: 'saved',
         });
 
         // Sync all places on existing trip
         for (const placeId of trip.places) {
-          await addPlaceApi(trip.id, placeId).catch(() => {});
+          const backendPlaceId = resolveBackendPlaceId(placeId);
+          if (backendPlaceId) {
+            await addPlaceApi(trip.id, backendPlaceId).catch(() => {});
+          }
         }
       } catch (e) {
         console.error(e);
+        toast('Failed to sync changes with backend. Are you logged in?', 'error');
+        throw e;
       }
       updateTrip(trip.id, { status: 'Saved' });
       toast('Changes saved ✓', 'success');
@@ -347,8 +413,8 @@ export function TripResult() {
     { key: 'customExpenses', label: 'Custom', color: 'bg-gray-500', range: summary.customExpenses, text: formatRange(summary.customExpenses) }
   ] : [];
 
-  const currentTransport = route?.options.find((t: any) => t.id === trip.transportId);
-  const currentAcc = destAccs.find((a: any) => a.id === trip.accommodationId);
+  const currentTransport = route?.options.find((t: any) => String(t.id) === String(trip.transportId));
+  const currentAcc = destAccs.find((a: any) => String(a.id) === String(trip.accommodationId));
 
   return (
     <div className="pt-24 px-4 max-w-7xl mx-auto pb-20">

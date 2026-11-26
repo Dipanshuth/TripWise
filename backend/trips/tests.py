@@ -267,6 +267,23 @@ class TripTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'application/pdf')
         self.assertTrue(len(response.content) > 0)
+
+    def test_trip_pdf_report_with_places_and_expenses(self):
+        trip = Trip.objects.create(
+            user=self.user,
+            source=self.origin,
+            destination=self.dest,
+            days=3,
+            travellers=2,
+            selected_accommodation=self.acc,
+            selected_transport=self.transport_pp,
+        )
+        TripPlace.objects.create(trip=trip, place=self.place)
+        Expense.objects.create(trip=trip, name='Local snacks & tea', category='custom', amount=Decimal('500'))
+        response = self.client.get(f'/api/reports/trips/{trip.id}/pdf/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertTrue(response.content.startswith(b'%PDF'))
         
     def test_expense_pdf_report_generation(self):
         trip = Trip.objects.create(user=self.user, source=self.origin, destination=self.dest, days=3, travellers=2)

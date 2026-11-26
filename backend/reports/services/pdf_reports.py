@@ -1,9 +1,10 @@
 import io
+from xml.sax.saxutils import escape
 from django.http import HttpResponse
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.styles import getSampleStyleSheet
 
 def generate_trip_pdf(trip):
     buffer = io.BytesIO()
@@ -75,14 +76,20 @@ def generate_trip_pdf(trip):
     elements.append(Spacer(1, 20))
     
     # Places
-    places = trip.trip_places.all()
+    places = trip.trip_places.select_related('place').all()
     if places:
         elements.append(Paragraph("Selected Places", styles['Heading2']))
         place_data = [["Place", "Category", "Entry Fee"]]
         for tp in places:
-            place_data.append([tp.place.name, tp.place.category, fmt(tp.place.entry_fee)])
+            entry_fee = float(tp.place.entry_fee or 0)
+            fee_label = "Free" if entry_fee == 0 else f"Rs. {entry_fee:,.2f}"
+            place_data.append([
+                Paragraph(escape(tp.place.name), styles['Normal']),
+                Paragraph(escape(tp.place.category), styles['Normal']),
+                fee_label,
+            ])
             
-        place_table = Table(place_data, colWidths=[200, 100, 100])
+        place_table = Table(place_data, colWidths=[220, 110, 120])
         place_table.setStyle(TableStyle([
             ('BACKGROUND', (0,0), (-1,0), colors.grey),
             ('TEXTCOLOR', (0,0), (-1,0), colors.whitesmoke),

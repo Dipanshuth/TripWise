@@ -73,6 +73,8 @@ const apiFetch = async (endpoint: string, options: RequestInit = {}) => {
                     } else {
                         errorMsg = String(err.errors);
                     }
+                } else if (err.error) {
+                    errorMsg = String(err.error);
                 }
             } catch {
                 // If it's HTML (like 403 CSRF page), just show status
@@ -354,6 +356,10 @@ export const searchTransport = async (filters: Record<string, string>) => {
 // --- REPORTS ENDPOINTS ---
 const downloadFile = async (endpoint: string, filename: string) => {
     const res = await apiFetch(endpoint);
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    if (contentType.includes('text/html')) {
+        throw new Error('Authentication required. Please log in to download reports.');
+    }
     const blob = await res.blob();
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
